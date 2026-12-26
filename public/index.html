@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0c0d">
+<title>Private Browser</title>
+<link rel="preload" href="/vendor/geist/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0d'/%3E%3Crect x='6' y='6' width='14' height='14' rx='4' fill='none' stroke='%23f3f3f4' stroke-width='2.4'/%3E%3Crect x='12' y='12' width='14' height='14' rx='4' fill='%23f3f3f4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/phosphor/regular/style.css">
+<link rel="stylesheet" href="/vendor/phosphor/fill/style.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="app">
+
+<main id="home" class="hidden">
+  <div class="wrap">
+    <header class="top">
+      <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="11" y="11" width="18" height="18" rx="5.5" fill="currentColor"/></svg>Private Browser</h1>
+      <button id="logout" class="sm" type="button"><i class="ph ph-sign-out"></i>Log out</button>
+    </header>
+
+    <form id="hform" class="search">
+      <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+      <input id="hq" placeholder="Search or enter address" aria-label="Search or enter address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button class="primary" type="submit" aria-label="Open in a new session">Open</button>
+    </form>
+    <div class="actions">
+      <button id="customBtn" class="ghost" type="button"><i class="ph ph-sliders-horizontal"></i>Custom</button>
+      <button id="abSwitch" class="switch" type="button" role="switch" aria-checked="true"><span class="track"></span>Block ads</button>
+      <button id="engine" type="button" aria-haspopup="menu" aria-expanded="false"></button>
+    </div>
+
+    <section aria-labelledby="sessTitle">
+      <div class="shead">
+        <h2 id="sessTitle">Sessions<span id="count"></span></h2>
+        <label id="filterBox" class="filter hidden"><i class="ph ph-funnel-simple" aria-hidden="true"></i><input id="filter" placeholder="Filter sessions" aria-label="Filter sessions" autocomplete="off" spellcheck="false"></label>
+        <button id="wipeAll" class="sm hidden" type="button"><i class="ph ph-trash"></i>Delete all</button>
+      </div>
+      <div id="grid"></div>
+    </section>
+
+  </div>
+</main>
+
+<section id="browser" class="hidden" aria-label="Browser">
+  <canvas id="glow" aria-hidden="true"></canvas>
+  <div id="tabbar">
+    <button id="sessionsBtn" class="sess" type="button" title="All sessions (this one keeps running)"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="11" y="11" width="18" height="18" rx="5.5" fill="currentColor"/></svg><span id="sessName">Sessions</span></button>
+    <div id="tabs" role="tablist" aria-label="Tabs"></div>
+    <button class="ib" id="newTab" type="button" aria-label="New tab" title="New tab (Alt+T)"><i class="ph ph-plus"></i></button>
+    <div class="grp right">
+      <button class="ib" id="together" type="button" aria-label="Watch together" title="Watch together"><i class="ph ph-users-three"></i><em class="cnt hidden" id="partyCnt"></em></button>
+      <button class="ib" id="mute" aria-label="Sound" title="Sound"><i class="ph ph-speaker-high"></i></button>
+      <button class="ib" data-do="more" aria-label="More" aria-haspopup="menu" title="More"><i class="ph ph-dots-three"></i></button>
+    </div>
+  </div>
+  <div id="card">
+  <div id="bar">
+    <div class="grp desk">
+      <button class="ib" data-do="back" aria-label="Back" title="Back (Alt+Left)"><i class="ph ph-arrow-left"></i></button>
+      <button class="ib" data-do="forward" aria-label="Forward" title="Forward (Alt+Right)"><i class="ph ph-arrow-right"></i></button>
+    </div>
+    <button class="ib" id="reload" aria-label="Reload" title="Reload (Ctrl+R)"><i class="ph ph-arrow-clockwise"></i></button>
+    <button class="ib desk" data-do="home" aria-label="Search engine home" title="Search engine home"><i class="ph ph-house"></i></button>
+    <div class="urlbox">
+      <span id="lock"><i class="ph ph-magnifying-glass"></i><em></em></span>
+      <input id="url" placeholder="Search or enter address" aria-label="Address" role="combobox" aria-expanded="false" aria-controls="suggest" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <button class="zoomchip hidden" id="zoomChip" type="button" title="Reset zoom"></button>
+      <div id="suggest" role="listbox" class="hidden"></div>
+    </div>
+    <div class="grp">
+      <button class="ib hidden" id="dlBtn" aria-label="Downloads" title="Downloads"><i class="ph ph-download-simple"></i><em class="cnt hidden" id="dlCnt"></em></button>
+      <button class="ib desk" id="ab" aria-label="Ad blocker" title="Ad blocker"><i class="ph ph-prohibit"></i><em class="cnt hidden" id="abCnt"></em></button>
+      <button class="ib desk" id="xrayBtn" type="button" aria-label="X-ray" aria-pressed="false" title="X-ray: see who tries to follow you (hold Alt+X)"><i class="ph ph-cube-focus"></i></button>
+      <button class="ib desk" id="sideBtn" type="button" aria-label="History and downloads" title="History and downloads (Alt+H)"><i class="ph ph-sidebar-simple"></i></button>
+    </div>
+    <div id="progress" role="progressbar" aria-label="Page loading" class="hidden"></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="screen" tabindex="0" aria-label="Web page"></canvas>
+    <div id="cursors" aria-hidden="true"></div>
+    <div id="newtab" class="hidden">
+      <div class="nt">
+        <h2 id="ntHead" class="hidden">Recent in this session</h2>
+        <div id="ntRecent" class="rows"></div>
+        <p id="ntEmpty" class="muted hidden">Type an address or a search above.</p>
+      </div>
+    </div>
+    <div id="opening" class="hidden" role="status"><span id="openingText"></span></div>
+    <div id="failed" class="hidden" role="alert">
+      <span class="mark warn"><i class="ph ph-warning"></i></span>
+      <h2 id="failTitle"></h2>
+      <p id="failText" class="muted"></p>
+      <p id="failUrl" class="muted small"></p>
+      <button class="primary" id="failRetry" type="button">Try again</button>
+      <code id="failCode"></code>
+    </div>
+    <div id="findbar" class="hidden" role="search">
+      <input id="findq" placeholder="Find in page" aria-label="Find in page" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <span id="findn" aria-live="polite"></span>
+      <button class="ib" id="findPrev" aria-label="Previous match"><i class="ph ph-caret-up"></i></button>
+      <button class="ib" id="findNext" aria-label="Next match"><i class="ph ph-caret-down"></i></button>
+      <button class="ib" id="findClose" aria-label="Close"><i class="ph ph-x"></i></button>
+    </div>
+    <div id="xray" class="hidden" tabindex="-1" role="region" aria-label="X-ray view of this page">
+      <div id="xrScene" aria-hidden="true"><div id="xrPlane"></div></div>
+      <div id="xrPanel">
+        <button class="ib" id="xrClose" type="button" aria-label="Close X-ray"><i class="ph ph-x"></i></button>
+        <div id="xrBig"></div>
+        <p id="xrSum" role="status"></p>
+        <button class="danger-fill hidden" id="xrOn" type="button">Turn the ad blocker on</button>
+        <ul id="xrList"></ul>
+      </div>
+    </div>
+    <div id="driver" class="hidden" role="status"><i class="ph ph-cursor-click" aria-hidden="true"></i><span id="driverText"></span><button class="primary sm" id="driverBack" type="button">Take it back</button></div>
+    <div id="knocks" role="region" aria-label="Requests from guests" aria-live="polite"></div>
+    <div id="status">
+      <div id="statusText">Starting private session</div>
+    </div>
+  </div>
+
+  </div>
+
+  <nav id="phonebar" aria-label="Browser controls">
+    <button class="ib" data-do="back" aria-label="Back"><i class="ph ph-arrow-left"></i></button>
+    <button class="ib" data-do="forward" aria-label="Forward"><i class="ph ph-arrow-right"></i></button>
+    <button class="ib" id="kbBtn" aria-label="Keyboard"><i class="ph ph-keyboard"></i></button>
+    <button class="ib" id="tabsBtn" aria-label="Tabs"><b id="tabCount">1</b></button>
+    <button class="ib" data-do="more" aria-label="More" aria-haspopup="menu"><i class="ph ph-dots-three"></i></button>
+  </nav>
+  <input id="kb" aria-label="Keyboard input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+</section>
+
+<div id="anchor" aria-hidden="true"></div>
+<div id="menu" popover="auto"><div id="menuItems" focusgroup="menu nomemory" aria-label="Menu"></div></div>
+
+<dialog id="dlg" closedby="any" aria-labelledby="dlgTitle">
+  <h3 id="dlgTitle"></h3>
+  <p id="dlgBody"></p>
+  <div class="btns">
+    <button class="ghost" id="dlgNo" type="button">Cancel</button>
+    <button class="danger-fill" id="dlgYes" type="button"></button>
+  </div>
+</dialog>
+
+<dialog id="pageDlg" closedby="closerequest" aria-labelledby="pageDlgTitle">
+  <form>
+    <h3 id="pageDlgTitle"></h3>
+    <p id="pageDlgBody" class="pre"></p>
+    <input class="field hidden" id="pageDlgInput" aria-label="Answer" autocomplete="off">
+    <div class="btns">
+      <button class="ghost" id="pageDlgNo" type="button">Cancel</button>
+      <button class="primary" id="pageDlgYes" type="submit">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="upDlg" closedby="closerequest" aria-labelledby="upTitle">
+  <h3 id="upTitle">This page wants a file</h3>
+  <p id="upBody">Files you choose are sent to this session and removed when it is paused or deleted.</p>
+  <input type="file" id="upFile" hidden>
+  <div class="btns">
+    <button class="ghost" id="upNo" type="button">Cancel</button>
+    <button class="primary" id="upYes" type="button"><i class="ph ph-upload-simple"></i>Choose from this device</button>
+  </div>
+</dialog>
+
+<dialog id="sessDlg" closedby="any" aria-labelledby="sessDlgTitle">
+  <form>
+    <h3 id="sessDlgTitle">Custom session</h3>
+    <label for="sName">Name</label>
+    <input class="field" id="sName" maxlength="60" placeholder="Optional" autocomplete="off">
+    <fieldset><legend>Colour</legend><div id="sColors" class="swatches"></div></fieldset>
+    <label for="sProxy">Proxy</label>
+    <input class="field" id="sProxy" placeholder="socks5://user:password@host:1080" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="sProxyHint">
+    <p class="hint" id="sProxyHint">Optional. Websites then see the proxy's address. Works with http, https and socks5.</p>
+    <p class="err" id="sErr" role="alert"></p>
+    <div class="btns">
+      <button class="ghost" id="sNo" type="button">Cancel</button>
+      <button class="primary" id="sYes" type="submit">Start session</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="shareDlg" closedby="any" aria-labelledby="shareTitle">
+  <h3 id="shareTitle">Watch together</h3>
+  <div id="shareOff">
+    <p>Invite people to this session. They see and hear the page live, and you see where they point. You let each person in, and you can hand over control and take it back.</p>
+    <p class="caution"><i class="ph ph-warning" aria-hidden="true"></i><span>Guests see everything you open here, in every tab. Someone with control can do anything you could on sites you are logged in to.</span></p>
+    <div class="btns"><button class="primary" id="shareStart" type="button">Create invite link</button></div>
+  </div>
+  <div id="shareOn">
+    <label for="shareLink">Invite link</label>
+    <div class="linkrow"><input class="field" id="shareLink" readonly><button class="primary" id="shareCopy" type="button" autofocus><i class="ph ph-copy"></i>Copy</button></div>
+    <p class="tip" id="shareTip" role="status"></p>
+    <p class="hint" id="shareNear"></p>
+    <div id="shareWho"></div>
+  </div>
+  <div class="btns"><button class="danger-fill hidden" id="shareEnd" type="button">Stop sharing</button><button class="ghost" id="shareClose" type="button">Close</button></div>
+</dialog>
+
+<dialog id="side" closedby="any" aria-label="History, downloads and tabs">
+  <nav id="sideRail" aria-label="Sections">
+    <button type="button" data-kind="tabs"><i class="ph ph-browsers"></i>Tabs</button>
+    <button type="button" data-kind="history"><i class="ph ph-clock-counter-clockwise"></i>History</button>
+    <button type="button" data-kind="downloads"><i class="ph ph-download-simple"></i>Downloads</button>
+  </nav>
+  <div class="sidemain">
+    <div class="sidetop">
+      <label class="sideq"><i class="ph ph-magnifying-glass" aria-hidden="true"></i><input id="sideQ" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <button class="ib" id="sideFilter" type="button" aria-label="Filter" aria-haspopup="menu" title="Filter"><i class="ph ph-funnel-simple"></i></button>
+      <button class="ib" id="sideNew" type="button" aria-label="New tab" title="New tab"><i class="ph ph-plus"></i></button>
+      <button class="ib" id="sideClose" type="button" aria-label="Close" title="Close (Esc)"><i class="ph ph-x"></i></button>
+    </div>
+    <div id="sideList" class="rows"></div>
+    <p id="sideNote">Kept until the session is paused or deleted.</p>
+  </div>
+</dialog>
+
+<div id="tip" popover="hint" aria-hidden="true"></div>
+<div id="toasts" role="region" aria-label="Notifications" aria-live="polite" popover="manual"></div>
+
+<script src="/gsap.min.js"></script>
+<script src="/audio.js"></script>
+<script src="/glow.js"></script>
+<script src="/picture.js"></script>
+<script src="/cursors.js"></script>
+<script src="/ui.js"></script>
+<script src="/view.js"></script>
+<script src="/side.js"></script>
+<script src="/preview.js"></script>
+<script src="/together.js"></script>
+<script src="/xray.js"></script>
+<script src="/stream.js"></script>
+<script src="/input.js"></script>
+<script src="/home.js"></script>
+</body>
+</html>

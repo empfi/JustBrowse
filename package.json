@@ -1,0 +1,22 @@
+{
+  "name": "private-browser",
+  "version": "2.0.0",
+  "description": "Self-hosted private remote browser sessions",
+  "main": "start.js",
+  "scripts": {
+    "start": "node start.js",
+    "install:ubol": "node scripts/install-ubol.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@ghostery/adblocker-puppeteer": "^2.20.3",
+    "@phosphor-icons/web": "^2.1.2",
+    "express": "^4.19.2",
+    "puppeteer": "^26.3.0",
+    "socks": "^2.8.11",
+    "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>Watch together</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0d'/%3E%3Crect x='6' y='6' width='14' height='14' rx='4' fill='none' stroke='%23f3f3f4' stroke-width='2.4'/%3E%3Crect x='12' y='12' width='14' height='14' rx='4' fill='%23f3f3f4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/phosphor/regular/style.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="watch">
+<section id="browser" aria-label="Shared session">
+  <canvas id="glow" aria-hidden="true"></canvas>
+  <div id="bar">
+    <span class="mark"><i class="ph ph-users-three" aria-hidden="true"></i></span>
+    <div class="what"><b id="wTitle">Watch together</b><span id="wHost"></span></div>
+    <div id="faces" class="faces"></div>
+    <div id="wNav" class="grp hidden">
+      <button class="ib" type="button" data-k="back" aria-label="Back"><i class="ph ph-arrow-left"></i></button>
+      <button class="ib" type="button" data-k="forward" aria-label="Forward"><i class="ph ph-arrow-right"></i></button>
+      <button class="ib" type="button" data-k="reload" aria-label="Reload"><i class="ph ph-arrow-clockwise"></i></button>
+      <button class="ib touch" type="button" id="wKeys" aria-label="Keyboard"><i class="ph ph-keyboard"></i></button>
+    </div>
+    <button id="wAsk" class="ghost sm hidden" type="button"><i class="ph ph-cursor-click"></i><span>Ask for control</span></button>
+    <button class="ib" id="wMute" type="button" aria-label="Sound"><i class="ph ph-speaker-high"></i></button>
+  </div>
+  <div id="stage">
+    <canvas id="screen" tabindex="0" aria-label="Shared web page"></canvas>
+    <div id="cursors" aria-hidden="true"></div>
+    <div id="wCover" class="cover">
+      <form id="wJoin">
+        <span class="mark"><i class="ph ph-users-three" aria-hidden="true"></i></span>
+        <h1>You're invited to watch together</h1>
+        <p class="muted">You'll see the page live, and they'll see where you point.</p>
+        <label for="wName">Your name</label>
+        <input class="field" id="wName" maxlength="24" autocomplete="nickname" required>
+        <button class="primary" type="submit">Ask to join</button>
+      </form>
+      <div id="wState" class="hidden" role="status"><span class="mark"><i class="ph ph-hourglass-medium"></i></span><h1 id="wHead"></h1><p id="wText" class="muted"></p></div>
+    </div>
+  </div>
+  <input id="kb" aria-label="Keyboard input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+</section>
+<script src="/audio.js"></script>
+<script src="/glow.js"></script>
+<script src="/picture.js"></script>
+<script src="/cursors.js"></script>
+<script src="/watch.js"></script>
+</body>
+</html>

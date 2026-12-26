@@ -1,0 +1,17 @@
+node_modules/
+data/
+.adblock-cache/
+.cache/
+.pelican/
+backup*/
+mockups/
+.env
+.env.*
+*.log
+*.tmp
+*.pem
+*.key
+*.pfx
+*.zip
+.DS_Store
+Thumbs.db

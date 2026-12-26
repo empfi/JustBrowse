@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Log in - Private Browser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0c0d'/%3E%3Crect x='6' y='6' width='14' height='14' rx='4' fill='none' stroke='%23f3f3f4' stroke-width='2.4'/%3E%3Crect x='12' y='12' width='14' height='14' rx='4' fill='%23f3f3f4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/vendor/phosphor/regular/style.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="login">
+<main>
+  <form id="f" method="post" action="/login">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.6"/><rect x="11" y="11" width="18" height="18" rx="5.5" fill="currentColor"/></svg>
+    <h1 id="title">Log in</h1>
+    <p id="intro" class="muted">Enter the password for this server.</p>
+    <input type="text" name="username" autocomplete="username" value="private-browser" hidden>
+    <div id="codeRow" class="hidden">
+      <label for="code">Setup code</label>
+      <input class="field" id="code" name="code" inputmode="numeric" autocomplete="off" enterkeyhint="next" aria-describedby="codeHint">
+      <p class="hint" id="codeHint">Printed in the window where the server was started.</p>
+    </div>
+    <label for="password">Password</label>
+    <div class="pw">
+      <input class="field" id="password" name="password" type="password" autocomplete="current-password" required maxlength="500" enterkeyhint="done" aria-describedby="err">
+      <button type="button" id="show" class="ib" aria-label="Show password" aria-pressed="false"><i class="ph ph-eye"></i></button>
+    </div>
+    <p id="err" class="err" role="alert"></p>
+    <button class="primary" id="go" type="submit">Log in</button>
+    <p class="hint hidden" id="keep">Your saved sessions are encrypted with this password. If you forget it, they can't be recovered.</p>
+  </form>
+</main>
+<script src="/login.js"></script>
+</body>
+</html>

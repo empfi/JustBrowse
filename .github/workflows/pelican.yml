@@ -1,0 +1,21 @@
+name: Pelican smoke test
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pelican:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start Chrome in the stock Pelican runtime
+        run: |
+          docker run --rm --entrypoint bash -v "$PWD:/src:ro" ghcr.io/pelican-eggs/yolks:nodejs_24 -ec '
+            cp -R /src/{package*.json,.puppeteerrc.cjs,start.js,server.js,lib,public,scripts} .
+            NO_SANDBOX=1 node scripts/smoke.js
+          '
