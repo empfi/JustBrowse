@@ -4,7 +4,7 @@ meta:
 name: JustBrowse
 author: 174196506+empfi@users.noreply.github.com
 uuid: 834b68b3-5ed1-4bfc-916c-31736c981c01
-description: 'Private remote browser. Use a dedicated Linux x86-64 allocation and HTTPS with WebSocket support.'
+description: 'Private remote browser. Use a dedicated Linux x86-64 or ARM64 allocation and HTTPS with WebSocket support.'
 tags: {}
 features: {}
 docker_images:

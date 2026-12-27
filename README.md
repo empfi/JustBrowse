@@ -13,12 +13,14 @@ Open http://localhost:3000 and choose a password. From another device, the first
 
 ## Pelican Panel
 
-1. Import [egg-justbrowse.yaml](https://raw.githubusercontent.com/empfi/JustBrowse/main/egg-justbrowse.yaml) in the admin panel. Create a Linux x86-64 server with the included Node.js 24 image and a primary TCP allocation. Start with 4 GB of RAM and 5 GB of disk for a small instance.
+1. Import [egg-justbrowse.yaml](https://raw.githubusercontent.com/empfi/JustBrowse/main/egg-justbrowse.yaml) in the admin panel. Create a Linux x86-64 or ARM64 server with the included Node.js 24 image and a primary TCP allocation. Start with 4 GB of RAM and 5 GB of disk for a small instance.
 2. Start the server with `node start.js`. First boot downloads Chrome and any missing Debian libraries into local caches. It needs outbound access to npm, Chrome for Testing and Debian repositories. No root privileges are needed at runtime.
 3. Put the allocation behind HTTPS with WebSocket forwarding. Preserve the Host header and forward the original protocol and client address. Restrict direct access to the allocation. Use the one-time setup code from the panel console and choose a strong password. Keep `data/` persistent and back it up before reinstalling.
 4. Open a session. If Chrome reports **No usable sandbox** or a namespace permission error, prefer enabling sandbox support on the host. The egg exposes `NO_SANDBOX=1` for dedicated isolated containers only. This removes an important protection when visiting untrusted sites.
 
-Already using the [generic Node.js egg](https://pelican.dev/eggs/nodejs-generic)? Choose `ghcr.io/pelican-eggs/yolks:nodejs_24`, repo `https://github.com/empfi/JustBrowse.git`, branch `main`, and main file `start.js`. Set the startup detection string to `Private Browser running on`. The same entry point also works through `npm start`.
+Already using the [generic Node.js egg](https://pelican.dev/eggs/nodejs-generic)? Choose `ghcr.io/pelican-eggs/yolks:nodejs_24`, repo `https://github.com/empfi/JustBrowse.git`, branch `main`, and main file `start.js`. Set the startup detection string to `Private Browser running on`. If the startup probe reports a sandbox or namespace error, enable Chrome sandbox support on the host. For a dedicated isolated container where that is unavailable, enter `--no-sandbox` in **Additional Arguments** (`NODE_ARGS`) and restart. This disables Chrome's sandbox for both browsing and encoding. Leave the field empty otherwise.
+
+The same entry point also works through `npm start`.
 
 With `SERVER_PORT` present the server listens on all IPv4 interfaces on that allocation, defaults to two active sessions per browser and three total, and skips the warm browser. Set `CHROME_PATH` to use an existing Linux installation with its own dependencies. Run `node scripts/smoke.js` to test an isolated login and Chrome session on port 18371.
 

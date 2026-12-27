@@ -7,7 +7,11 @@ permissions:
   contents: read
 jobs:
   pelican:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
@@ -20,6 +24,6 @@ jobs:
             PUPPETEER_SKIP_DOWNLOAD=true npm ci --omit=dev --no-audit --no-fund
             node scripts/smoke.js || {
               echo "Retrying with the optional isolated-container settings"
-              NO_SANDBOX=1 node scripts/smoke.js
+              node scripts/smoke.js --no-sandbox
             }
           '

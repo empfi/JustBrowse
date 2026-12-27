@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 async function smoke() {
   const password = randomUUID();
-  const server = spawn(process.execPath, ['start.js'], {
+  const server = spawn(process.execPath, ['start.js', ...process.argv.slice(2)], {
     env: {...process.env, SERVER_PORT:'18371', PORT:'18372', PASSWORD:password,
       DATA_DIR:mkdtempSync(join(tmpdir(),'justbrowse-')), WARM_BROWSER:'0'},
     stdio:['ignore','pipe','inherit'],
