@@ -69,25 +69,42 @@ async function start() {
     if (!env.CHROME_PATH) prepareLinux(chrome);
     const check = spawnSync(chrome, ['--version'], {encoding:'utf8'});
     if (check.status !== 0) throw Error(check.stderr || check.error?.message || 'Chrome failed to start');
-    console.log(check.stdout.trim(), process.arch, env.NO_SANDBOX === '1' ? '(sandbox disabled)' : '(sandbox enabled)');
+    console.log(check.stdout.trim(), process.arch);
     // --version does not create any renderer processes. Exercise one before
     // announcing readiness, keeping diagnostics away from real user pages.
     const {mkdtempSync, rmSync} = fs;
     const profile = mkdtempSync(path.join(require('node:os').tmpdir(), 'justbrowse-probe-'));
+    const runProbe = (noSandbox) => spawnSync(chrome, [
+      '--headless', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking',
+      '--user-data-dir=' + profile, ...(noSandbox ? ['--no-sandbox'] : []),
+      ...(env.GPU === '0' ? ['--disable-gpu'] : []), '--dump-dom', 'about:blank'
+    ], {encoding:'utf8', timeout:20000, killSignal:'SIGKILL'});
     try {
-      const probe = spawnSync(chrome, [
-        '--headless', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking',
-        '--user-data-dir=' + profile, ...(env.NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
-        ...(env.GPU === '0' ? ['--disable-gpu'] : []), '--dump-dom', 'about:blank'
-      ], {encoding:'utf8', timeout:20000, killSignal:'SIGKILL'});
-      if (probe.status !== 0 || !probe.stdout?.includes('<html')) {
-        const log = probe.stderr || '';
-        const reason = log.split('\n').find(line => /FATAL|No usable sandbox|namespace|shared libraries|without --no-sandbox/i.test(line));
-        const detail = reason || probe.error?.message || log.trim().slice(-800) || 'No renderer output';
-        const hint = env.NO_SANDBOX !== '1' && /sandbox|namespace|zygote/i.test(log)
-          ? ' Enable Chrome sandbox support on the host. For a dedicated isolated Pelican container only, set Additional Arguments to --no-sandbox and restart.'
-          : '';
-        throw Error('Chrome renderer failed (' + (probe.signal || probe.status) + '): ' + detail + hint);
+      // Auto-detect sandbox support unless the operator explicitly disabled it.
+      if (env.NO_SANDBOX !== '1') {
+        let probe = runProbe(false);
+        if (!(probe.status === 0 && probe.stdout && probe.stdout.includes('<html'))) {
+          const log = probe.stderr || '';
+          if (/sandbox|namespace|zygote/i.test(log)) {
+            console.log('Chrome sandbox unavailable in this container; falling back to --no-sandbox.');
+            env.NO_SANDBOX = '1';
+            probe = runProbe(true);
+          }
+          if (!(probe.status === 0 && probe.stdout && probe.stdout.includes('<html'))) {
+            const l2 = probe.stderr || '';
+            const reason = l2.split('\n').find(line => /FATAL|No usable sandbox|namespace|shared libraries|without --no-sandbox/i.test(line));
+            const detail = reason || probe.error?.message || l2.trim().slice(-800) || 'No renderer output';
+            throw Error('Chrome renderer failed (' + (probe.signal || probe.status) + '): ' + detail);
+          }
+        }
+      } else {
+        const probe = runProbe(true);
+        if (probe.status !== 0 || !probe.stdout?.includes('<html')) {
+          const log = probe.stderr || '';
+          const reason = log.split('\n').find(line => /FATAL|No usable sandbox|namespace|shared libraries|without --no-sandbox/i.test(line));
+          const detail = reason || probe.error?.message || log.trim().slice(-800) || 'No renderer output';
+          throw Error('Chrome renderer failed (' + (probe.signal || probe.status) + '): ' + detail);
+        }
       }
     } finally {
       rmSync(profile, {recursive:true, force:true, maxRetries:3});

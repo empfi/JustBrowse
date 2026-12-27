@@ -17,7 +17,7 @@ const Stream = (() => {
     if (!window.RTCPeerConnection || !HTMLVideoElement.prototype.requestVideoFrameCallback) {
       status = 'Unavailable'; return;
     }
-    const peer = pc = new RTCPeerConnection();
+    const peer = pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] });
     status = 'Connecting';
     timeout = setTimeout(() => stop(), 16000);
     peer.onconnectionstatechange = () => {
@@ -53,14 +53,14 @@ const Stream = (() => {
     if (!peer) return;
     if (m.action === 'off') return stop(false);
     if (m.action === 'stats') { stats = m.stats; return; }
-    if (m.action === 'motion') { moving = true; return; }
+    if (m.action === 'motion') { moving = true; if (typeof resetView === 'function') resetView(); return; }
     if (m.action !== 'offer') return;
     try {
       await peer.setRemoteDescription({type:'offer',sdp:m.sdp});
       await peer.setLocalDescription(await peer.createAnswer());
       if (peer.iceGatheringState !== 'complete') await new Promise(resolve => {
         peer.onicegatheringstatechange = () => { if (peer.iceGatheringState === 'complete') resolve(); };
-        setTimeout(resolve,3000);
+        setTimeout(resolve,5000);
       });
       if (peer === pc) signal('answer',{sdp:peer.localDescription.sdp});
     } catch { if (peer === pc) stop(); }

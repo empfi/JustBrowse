@@ -189,6 +189,8 @@ h2 span { margin-left: 10px; color: var(--muted); font-size: 14px; font-weight: 
 
 #stage { flex: 1; position: relative; overflow: hidden; min-height: 0; background: var(--bg); }
 #screen { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transform-origin: 0 0; }
+body.fullscreen { overflow: hidden; }
+body.fullscreen #stage { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100vh; }
 #status, #failed { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
 #status { z-index: 3; color: var(--muted); }
 /* waiting for a page: one plain grey surface with a soft shimmer. Only a lost connection is put into words. */

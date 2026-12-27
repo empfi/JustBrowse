@@ -22,6 +22,7 @@ function fit() { // keep the layout glued to the visible area (on-screen keyboar
 fit();
 if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
 addEventListener('resize', fit);
+addEventListener('fullscreenchange', () => { if (document.fullscreenElement) cssFullscreen = false; sendResize(); });
 const picture = makePicture(ctx);
 const clearPicture = () => { picture.forget(); ctx.fillStyle = getComputedStyle(stage).backgroundColor; ctx.fillRect(0, 0, canvas.width, canvas.height); };
 function sendResize() {
@@ -461,13 +462,28 @@ function stepZoom(d) {
   const z = tab() ? tab().zoom : 1;
   setZoom(d > 0 ? ZOOMS.find((x) => x > z + 0.01) || 3 : [...ZOOMS].reverse().find((x) => x < z - 0.01) || 0.3);
 }
+let cssFullscreen = false;
 async function toggleFullscreen() {
-  if (document.fullscreenElement) return document.exitFullscreen();
-  try {
-    await document.documentElement.requestFullscreen();
-    // In full screen we also get the keys the outer browser normally keeps for itself.
-    if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['KeyT', 'KeyW', 'KeyN', 'Tab']).catch(() => {});
-  } catch { toast('Full screen is not available here.'); }
+  if (document.fullscreenElement || cssFullscreen) {
+    if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch {} }
+    cssFullscreen = false;
+    document.body.classList.remove('fullscreen');
+    if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+    sendResize();
+    return;
+  }
+  // Try the real Fullscreen API first (desktop + Android Chrome), then fall back to a CSS full-screen for mobile browsers that lack it.
+  for (const target of [document.documentElement, stage, canvas]) {
+    if (!target || typeof target.requestFullscreen !== 'function') continue;
+    try {
+      await target.requestFullscreen();
+      if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['KeyT', 'KeyW', 'KeyN', 'Tab']).catch(() => {});
+      return;
+    } catch {}
+  }
+  cssFullscreen = true;
+  document.body.classList.add('fullscreen');
+  sendResize();
 }
 function pauseSession() { api('/sessions/' + sid + '/pause', { method: 'POST' }).catch((e) => toast(e.message)); }
 async function removeCurrent() {
@@ -502,7 +518,7 @@ function moreMenu(btn) {
     { icon: 'broadcast', label: 'WebRTC video', end: Stream.label, run: Stream.toggle },
     { icon: 'mouse-scroll', label: 'Predict scrolling', end: ResponseFX.enabled() ? 'On' : 'Off', run: ResponseFX.toggle },
     { icon: 'sun-dim', label: 'Ambient glow', end: Glow.on ? 'On' : 'Off', run: () => Glow.set(!Glow.on) },
-    document.fullscreenEnabled && { icon: 'corners-out', label: document.fullscreenElement ? 'Exit full screen' : 'Full screen', run: toggleFullscreen },
+    { icon: 'corners-out', label: (document.fullscreenElement || cssFullscreen) ? 'Exit full screen' : 'Full screen', run: toggleFullscreen },
     '-',
     { icon: 'trash', label: 'Delete session', danger: true, run: removeCurrent },
   ], 'More');
