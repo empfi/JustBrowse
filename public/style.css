@@ -521,3 +521,16 @@ dialog p.tip { min-height: 20px; margin: 6px 0 0; font-size: 13px; color: var(--
   background: var(--surface); border-color: var(--line-strong); box-shadow: 0 6px 24px #0005;
 }
 #soundPrompt[hidden] { display: none; }
+
+/* Mobile history gesture */
+#phonebar { touch-action: none; user-select: none; -webkit-user-select: none; }
+#swipeCue {
+  position: absolute; z-index: 4; left: 10px; pointer-events: none;
+  width: 44px; height: 44px; display: grid; place-items: center;
+  background: var(--surface); color: var(--muted); font-size: 19px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-lg);
+  box-shadow: 0 4px 18px #0004;
+}
+#swipeCue[hidden] { display: none; }
+#swipeCue.right { left: auto; right: 10px; }
+#swipeCue.ready { background: var(--accent); color: var(--accent-ink); border-color: transparent; }

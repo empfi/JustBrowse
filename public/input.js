@@ -50,14 +50,41 @@ function resetView() { view.s = 1; view.x = view.y = 0; applyView(); }
 
 let tc = null, pinch = null, inertia = 0, holdTimer = 0;
 const mid = (t) => { const r = stage.getBoundingClientRect(); return { x: (t[0].clientX + t[1].clientX) / 2 - r.left, y: (t[0].clientY + t[1].clientY) / 2 - r.top, d: Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) }; };
+// Keep the centre available for horizontal scrolling, sliders and maps.
+const swipeCue = el('div', { id: 'swipeCue', hidden: true, 'aria-hidden': 'true' });
+stage.append(swipeCue);
+function edgeStart(t) {
+  if (view.s !== 1) return 0;
+  const r = canvas.getBoundingClientRect(), zone = Math.min(48, r.width * .12);
+  return t.clientX - r.left < zone ? 1 : r.right - t.clientX < zone ? -1 : 0;
+}
+function edgeProgress(t) {
+  const distance = (t.clientX - tc.sx) * tc.edge;
+  const threshold = Math.min(96, Math.max(60, stage.clientWidth * .19));
+  const progress = Math.max(0, Math.min(1, distance / threshold));
+  const ready = progress === 1 && Math.abs(t.clientY - tc.sy) < distance;
+  swipeCue.classList.toggle('ready', ready);
+  swipeCue.style.opacity = String(.45 + progress * .55);
+  swipeCue.style.transform = calm.matches ? '' : 'translateX(' + tc.edge * (progress - 1) * 38 + 'px)';
+  return ready;
+}
+function cancelTouch() {
+  clearTimeout(holdTimer);
+  cancelAnimationFrame(inertia);
+  swipeCue.hidden = true;
+  tc = pinch = barStart = null;
+}
+addEventListener('blur', cancelTouch);
+document.addEventListener('visibilitychange', cancelTouch);
+
 canvas.addEventListener('touchstart', (e) => {
   e.preventDefault();
-  cancelAnimationFrame(inertia); clearTimeout(holdTimer);
+  cancelTouch();
   if (document.activeElement === urlEl) urlEl.blur();
   if (e.touches.length === 2) { tc = null; const m = mid(e.touches); pinch = { ...m, s: view.s, vx: view.x, vy: view.y }; return; }
   if (e.touches.length > 1) return;
   const t = e.touches[0];
-  tc = { sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, moved: false, held: false, vx: 0, vy: 0, t: performance.now() };
+  tc = { edge: edgeStart(t), tab: activeId, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, moved: false, held: false, vx: 0, vy: 0, t: performance.now() };
   holdTimer = setTimeout(() => {
     if (!tc || tc.moved) return;
     tc.held = true;
@@ -81,8 +108,16 @@ canvas.addEventListener('touchmove', (e) => {
   if (!tc || tc.held) return;
   const t = e.touches[0], now = performance.now(), dt = Math.max(1, now - tc.t);
   if (!tc.moved && Math.hypot(t.clientX - tc.sx, t.clientY - tc.sy) < 8) return;
+  if (!tc.moved && tc.edge && (t.clientX - tc.sx) * tc.edge > 1.7 * Math.abs(t.clientY - tc.sy)) {
+    tc.swiping = true;
+    swipeCue.replaceChildren(icon(tc.edge > 0 ? 'arrow-left' : 'arrow-right'));
+    swipeCue.classList.toggle('right', tc.edge < 0);
+    swipeCue.style.top = Math.max(8, Math.min(stage.clientHeight - 52, tc.sy - stage.getBoundingClientRect().top - 22)) + 'px';
+    swipeCue.hidden = false;
+  }
   tc.moved = true;
   clearTimeout(holdTimer);
+  if (tc.swiping) { edgeProgress(t); return; }
   let dx = tc.x - t.clientX, dy = tc.y - t.clientY;
   if (view.s > 1) { // move around the zoomed picture first; at its edge the page itself scrolls
     const ox = view.x, oy = view.y;
@@ -98,6 +133,13 @@ function touchEnd(e) {
   clearTimeout(holdTimer);
   if (pinch) { if (!e.touches.length) { pinch = null; if (view.s < 1.05) resetView(); } return; }
   if (!tc) return;
+  if (tc.swiping) {
+    const action = tc.edge > 0 ? actions.back : actions.forward;
+    const commit = e.type === 'touchend' && tc.tab === activeId && edgeProgress(e.changedTouches[0]);
+    cancelTouch();
+    if (commit) action();
+    return;
+  }
   const p = pos({ clientX: tc.x, clientY: tc.y });
   if (e.type === 'touchcancel' || tc.held) { /* nothing more to do */ }
   else if (!tc.moved) {
@@ -118,6 +160,24 @@ function touchEnd(e) {
 }
 canvas.addEventListener('touchend', touchEnd, { passive: false });
 canvas.addEventListener('touchcancel', touchEnd, { passive: false });
+
+// A tap still belongs to the toolbar button. Consume only directional drags.
+const phonebar = $('#phonebar');
+let barStart = null;
+phonebar.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  barStart = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY } : null;
+}, { passive: true });
+phonebar.addEventListener('touchcancel', () => { barStart = null; });
+phonebar.addEventListener('touchend', e => {
+  if (!barStart || !e.changedTouches.length) return;
+  const end = e.changedTouches[0], dx = end.clientX - barStart.x, dy = end.clientY - barStart.y;
+  barStart = null;
+  if (Math.hypot(dx, dy) < 14) return;
+  e.preventDefault();
+  if (Math.abs(dx) >= 54 && Math.abs(dx) > 1.5 * Math.abs(dy) && tabs.length > 1) stepTab(dx < 0 ? 1 : -1);
+  else if (dy < -44 && -dy > 1.5 * Math.abs(dx)) Side.show('tabs');
+}, { passive: false });
 
 /* ---------- shortcuts ---------- */
 // Ctrl+T, Ctrl+W and Ctrl+Tab belong to the outer browser unless we are in full screen, so Alt works for them too.

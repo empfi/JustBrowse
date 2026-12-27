@@ -64,6 +64,12 @@ Run `node --test test/stream.test.js` for the motion, cursor, scroll and stalled
 - **X-ray** (hold `Alt` + `X`, or the cube icon): lifts the page apart and shows who the ad blocker stopped. With the blocker off it shows who got through.
 - **Ambient glow**: the frame takes on the colours of the page. Turn it off in the More menu.
 
+## Mobile gestures
+
+- Swipe right from the left edge to go back, or left from the right edge to go forward. Release when the arrow lights up. Drag back to cancel. Start about 30 pixels inside the page to leave room for system gestures.
+- Swipe left or right across the bottom toolbar to switch tabs. Swipe up from the toolbar to open the tab list.
+- Pinch to zoom. While zoomed, edge drags pan the page. Long-press for the context menu.
+
 ## Shortcuts
 
 `Ctrl` + `L` address, `R` reload, `F` find, `+` `-` `0` zoom. `Alt` + `T` new tab, `W` close tab, `1`-`9` go to tab, arrows back and forward. In full screen `Ctrl+T`, `Ctrl+W` and `Ctrl+Tab` work too (in Chrome and Edge).
