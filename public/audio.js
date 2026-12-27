@@ -1,37 +1,94 @@
 /* ---------- audio ---------- */
-// Each audio source in the page has its own schedule. The context runs at the stream's own sample
-// rate, so chunks are never resampled one by one (that was the crackle).
+// Each remote audio source has its own playback schedule.
 let actx, gain, muted = localStorage.pb_muted === '1';
 const sources = new Map();
 let lead = 0.12, lastUnder = 0, lastDecay = 0; // jitter buffer in seconds; grows after an underrun
-function makeCtx(rate = 48000) { // what pages are tapped at, so the first sound needs no new context
-  const AC = window.AudioContext || window.webkitAudioContext;
-  try { if (actx) actx.close(); } catch {}
-  try { actx = new AC({ latencyHint: 'interactive', sampleRate: rate }); } catch { actx = new AC({ latencyHint: 'interactive' }); }
-  gain = actx.createGain();
-  gain.connect(actx.destination);
+// Keep the context unlocked by the user's gesture across async session changes.
+// Disconnecting the old gain silences scheduled buffers from the previous page.
+let primed = false, playing = false, releaseTimer;
+const soundPrompt = document.createElement('button');
+soundPrompt.id = 'soundPrompt';
+soundPrompt.type = 'button';
+soundPrompt.hidden = true;
+soundPrompt.textContent = 'Tap for sound';
+document.body.append(soundPrompt);
+
+function playback(active) {
+  if (playing === active) return;
+  playing = active;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = active ? 'playback' : 'auto';
+  } catch {} // Optional on older Safari versions.
+}
+function resetOutput() {
+  clearTimeout(releaseTimer);
+  gain?.disconnect();
+  gain = null;
   sources.clear();
+  lead = 0.12; lastUnder = lastDecay = 0;
+  soundPrompt.hidden = true;
+  playback(false);
 }
-function ensureAudio() {
-  if (!actx) makeCtx();
-  if (actx.state !== 'running') actx.resume().catch(() => {});
-}
-['pointerdown', 'touchend', 'keydown', 'click'].forEach((ev) => addEventListener(ev, ensureAudio, { passive: true }));
-// Browsers keep a freshly loaded page silent until it is clicked once. Say so instead of just being silent.
-let hinted = false;
-function blocked(i16) {
-  if (hinted || (navigator.userActivation && navigator.userActivation.hasBeenActive) || !i16.some((v) => Math.abs(v) > 300)) return;
-  hinted = true;
-  if (typeof toast === 'function') toast('Click anywhere to turn on the sound.', true);
-}
-function playPcm(ab) {
+function ensureAudio(gesture = false) {
   if (muted) return;
-  if (!actx) ensureAudio();
+  if (!actx || actx.state === 'closed') {
+    resetOutput();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { actx = new AC({ latencyHint: 'interactive', sampleRate: 48000 }); }
+    catch { actx = new AC(); }
+    primed = false;
+    actx.onstatechange = () => {
+      if (actx.state === 'running') soundPrompt.hidden = true;
+      else primed = false;
+    };
+  }
+  if (actx.state !== 'running') actx.resume().catch(() => {});
+  if (gesture && !primed) {
+    // Start a one-frame silent buffer synchronously inside the trusted tap.
+    const node = actx.createBufferSource();
+    node.buffer = actx.createBuffer(1, 1, actx.sampleRate);
+    node.connect(actx.destination);
+    node.start();
+    primed = true;
+  }
+}
+function unlockSound() {
+  if (!muted && (!primed || actx?.state !== 'running')) ensureAudio(true);
+}
+for (const ev of ['pointerdown','touchend','keydown','click']) {
+  addEventListener(ev, unlockSound, {capture:true, passive:true});
+}
+soundPrompt.onclick = () => ensureAudio(true);
+function recoverSound() {
+  if (!document.hidden && actx && !muted && actx.state !== 'running') ensureAudio();
+}
+document.addEventListener('visibilitychange', recoverSound);
+addEventListener('pageshow', recoverSound);
+function playPcm(ab) {
+  if (muted || ab.byteLength < 11) return;
+  if (!actx || actx.state === 'closed') ensureAudio();
+  if (!actx) return;
   const dv = new DataView(ab, 1, 6);
   const sr = dv.getUint32(0, true), id = dv.getUint16(4, true);
-  if (actx.sampleRate !== sr) makeCtx(sr);
   const i16 = new Int16Array(ab.slice(7));
-  if (actx.state !== 'running') { actx.resume().catch(() => {}); return blocked(i16); }
+  if (actx.state !== 'running') {
+    if (soundPrompt.hidden && i16.some(v => Math.abs(v) > 300)) {
+      soundPrompt.hidden = false;
+      ensureAudio();
+    }
+    return;
+  }
+  if (!gain) {
+    gain = actx.createGain();
+    gain.connect(actx.destination);
+  }
+  if (playing || i16.some(v => Math.abs(v) > 30)) {
+    playback(true);
+    clearTimeout(releaseTimer);
+    releaseTimer = setTimeout(() => playback(false), 2000);
+  }
+  // AudioBufferSourceNode converts each source rate to the device's output rate.
   const n = i16.length >> 1;
   if (!n) return;
   const now = actx.currentTime;
@@ -57,5 +114,18 @@ function playPcm(ab) {
   src.t += buf.duration;
   if (sources.size > 4) for (const [k, v] of sources) if (now - v.seen > 10) sources.delete(k);
 }
-function setMuted(v) { muted = v; localStorage.pb_muted = v ? '1' : '0'; ensureAudio(); }
-function closeAudio() { try { if (actx) actx.close(); } catch {} actx = null; }
+function setMuted(v) {
+  muted = v;
+  localStorage.pb_muted = v ? '1' : '0';
+  if (v) resetOutput();
+  else ensureAudio(true);
+}
+function closeAudio() {
+  resetOutput();
+  if (actx) {
+    actx.onstatechange = null;
+    actx.close().catch(() => {});
+    actx = null;
+    primed = false;
+  }
+}

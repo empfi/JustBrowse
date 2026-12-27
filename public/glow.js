@@ -5,8 +5,8 @@ const Glow = (() => {
   const SAME = 5; // colours this close (of 255) count as unchanged: a sharper picture or a blinking cursor must not stir the glow
   c.width = W; c.height = H;
   const out = c.getContext('2d', { alpha: false }), picture = out.createImageData(W, H);
-  const small = new OffscreenCanvas(W, H).getContext('2d', { alpha: false, willReadFrequently: true });
-  const half = new OffscreenCanvas(W * 8, H * 8).getContext('2d', { alpha: false }); // in two steps, so fine text averages out
+  const small = Object.assign(document.createElement('canvas'), {width: W, height: H}).getContext('2d', { alpha: false, willReadFrequently: true });
+  const half = Object.assign(document.createElement('canvas'), {width: W * 8, height: H * 8}).getContext('2d', { alpha: false }); // in two steps, so fine text averages out
   half.imageSmoothingQuality = small.imageSmoothingQuality = 'high';
   const now = new Float32Array(W * H * 4), goal = new Float32Array(W * H * 4);
   let on = localStorage.pb_glow !== '0', last = 0, timer = 0, late = 0, tint = '', first = true;

@@ -9,7 +9,11 @@ function makePicture(ctx) {
   const tag = new WeakMap(); // which light picture a message is, or which one a sharp picture belongs to
   let count = 0, base = null, baseNo = -1, basePixels = null, resting = false, pad = null, streak = 0, last = 0;
   function pixels(bmp) {
-    if (!pad || pad.canvas.width !== bmp.width || pad.canvas.height !== bmp.height) pad = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { alpha: false, willReadFrequently: true });
+    if (!pad || pad.canvas.width !== bmp.width || pad.canvas.height !== bmp.height) {
+      const scratch = typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(bmp.width, bmp.height)
+        : Object.assign(document.createElement('canvas'), {width:bmp.width, height:bmp.height});
+      pad = scratch.getContext('2d', { alpha: false, willReadFrequently: true });
+    }
     pad.drawImage(bmp, 0, 0);
     return new Uint32Array(pad.getImageData(0, 0, bmp.width, bmp.height).data.buffer);
   }

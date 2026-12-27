@@ -125,7 +125,7 @@ function disconnect() {
   clearTimeout(retryTimer);
   sid = null; latest = lastFrame = null; tabs = []; activeId = null; info = {}; downloads = []; hist = [];
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
-  closeAudio();
+  resetOutput();
   closeFind(true); closeSuggest();
   Xray.hide(); onParty({ on: false, guests: [], waiting: [], driver: null });
   for (const d of ['#shareDlg', '#pageDlg', '#upDlg', '#side']) if ($(d).open) { $(d).dataset.quiet = 1; $(d).close(); }
